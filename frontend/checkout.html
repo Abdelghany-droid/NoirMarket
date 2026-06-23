@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Checkout — AURUM">
+  <meta name="theme-color" content="#000000">
+  <title>Checkout — AURUM</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/index.html" class="logo">Aurum</a>
+      <div class="nav-links">
+        <a href="/index.html" class="nav-link">Shop</a>
+        <a href="/cart.html" class="nav-link">Cart</a>
+        <a href="/orders.html" class="nav-link">Orders</a>
+        <div id="auth-links">
+          <a href="/login.html" class="nav-link">Login</a>
+          <a href="/register.html" class="btn btn-outline btn-sm">Register</a>
+        </div>
+        <div id="user-menu" style="display:none">
+          <span id="user-email"></span>
+          <button id="logout-btn" class="btn btn-ghost btn-sm">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div id="checkout-content">
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Preparing checkout...</p>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>&copy; 2026 <span>AURUM</span>. All rights reserved.</p>
+  </footer>
+
+  <script src="/js/utils.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/bootstrap.js"></script>
+  <script>
+    initApp(async () => {
+      const container = document.getElementById('checkout-content');
+      const user = await requireAuth();
+      if (!user) return;
+
+      try {
+        const cart = await fetchCart(user.id);
+
+        if (!cart.items.length) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <h2>Nothing to checkout</h2>
+              <p>Your cart is empty. Add some items before checking out.</p>
+              <a href="/index.html" class="btn btn-primary">Continue Shopping</a>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="cart-container">
+            <div class="section-header" style="margin-bottom:2rem">
+              <h2>Checkout</h2>
+              <div class="gold-line"></div>
+            </div>
+            <div id="checkout-items">
+              ${cart.items.map((item) => `
+                <div class="cart-item">
+                  <img class="cart-item-image" src="${escapeHtml(item.product.image_url)}" alt="${escapeHtml(item.product.name)}">
+                  <div class="cart-item-info">
+                    <h3>${escapeHtml(item.product.name)}</h3>
+                    <p>Qty: ${item.quantity} × ${formatPrice(item.product.price)}</p>
+                  </div>
+                  <div class="cart-item-price">${formatPrice(item.line_total)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="cart-summary">
+              <div class="cart-summary-row">
+                <span>Shipping</span>
+                <span style="color:var(--success)">Complimentary</span>
+              </div>
+              <div class="cart-summary-row total">
+                <span>Order Total</span>
+                <span>${formatPrice(cart.total)}</span>
+              </div>
+              <button class="btn btn-primary btn-full" id="place-order-btn" type="button" style="margin-top:1.5rem">
+                Place Order
+              </button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('place-order-btn').addEventListener('click', async () => {
+          const btn = document.getElementById('place-order-btn');
+          btn.disabled = true;
+          btn.textContent = 'Processing...';
+
+          try {
+            const result = await createOrder();
+            container.innerHTML = `
+              <div class="success-card">
+                <div class="success-icon">✓</div>
+                <h2>Order Confirmed</h2>
+                <p>Thank you for your purchase. Your order has been placed successfully.</p>
+                <p class="order-id">Order ID: ${escapeHtml(result.order.id)}</p>
+                <p style="color:var(--gold);font-size:1.25rem;font-weight:600;margin-bottom:2rem">
+                  Total: ${formatPrice(result.order.total_price)}
+                </p>
+                <a href="/orders.html" class="btn btn-outline" style="margin-right:1rem">View Orders</a>
+                <a href="/index.html" class="btn btn-primary">Continue Shopping</a>
+              </div>
+            `;
+          } catch (err) {
+            showToast(err.message, 'error');
+            btn.disabled = false;
+            btn.textContent = 'Place Order';
+          }
+        });
+      } catch (err) {
+        showError(container, err.message);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Product details — AURUM luxury collection">
+  <meta name="theme-color" content="#000000">
+  <title>Product — AURUM</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/index.html" class="logo">Aurum</a>
+      <div class="nav-links">
+        <a href="/index.html" class="nav-link">Shop</a>
+        <a href="/cart.html" class="nav-link">Cart</a>
+        <a href="/orders.html" class="nav-link">Orders</a>
+        <div id="auth-links">
+          <a href="/login.html" class="nav-link">Login</a>
+          <a href="/register.html" class="btn btn-outline btn-sm">Register</a>
+        </div>
+        <div id="user-menu" style="display:none">
+          <span id="user-email"></span>
+          <button id="logout-btn" class="btn btn-ghost btn-sm">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main id="product-content">
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading product...</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2026 <span>AURUM</span>. All rights reserved.</p>
+  </footer>
+
+  <script src="/js/utils.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/bootstrap.js"></script>
+  <script>
+    let quantity = 1;
+
+    initApp(async () => {
+      const container = document.getElementById('product-content');
+      const params = new URLSearchParams(window.location.search);
+      const productId = params.get('id');
+
+      if (!productId) {
+        showError(container, 'Product not found');
+        return;
+      }
+
+      try {
+        const product = await fetchProduct(productId);
+
+        container.innerHTML = `
+          <div class="product-detail">
+            <nav class="breadcrumb">
+              <a href="/index.html">Shop</a>
+              <span>/</span>
+              <span>${escapeHtml(product.name)}</span>
+            </nav>
+            <div class="product-detail-grid">
+              <div class="product-detail-image">
+                <img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.name)}" data-product-img>
+              </div>
+              <div class="product-detail-info">
+                <h1>${escapeHtml(product.name)}</h1>
+                <p class="product-detail-price">${formatPrice(product.price)}</p>
+                <p class="product-detail-desc">${escapeHtml(product.description)}</p>
+                <div class="quantity-selector">
+                  <label>Quantity</label>
+                  <div class="qty-controls">
+                    <button class="qty-btn" id="qty-minus" type="button">−</button>
+                    <span class="qty-value" id="qty-value">1</span>
+                    <button class="qty-btn" id="qty-plus" type="button">+</button>
+                  </div>
+                </div>
+                <button class="btn btn-primary btn-full" id="add-to-cart-btn" type="button">Add to Cart</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        bindProductImageFallbacks(container);
+
+        document.getElementById('qty-minus').addEventListener('click', () => {
+          if (quantity > 1) {
+            quantity--;
+            document.getElementById('qty-value').textContent = quantity;
+          }
+        });
+
+        document.getElementById('qty-plus').addEventListener('click', () => {
+          if (quantity < 99) {
+            quantity++;
+            document.getElementById('qty-value').textContent = quantity;
+          }
+        });
+
+        document.getElementById('add-to-cart-btn').addEventListener('click', async () => {
+          const user = await getCurrentUser();
+          if (!user) {
+            const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+            window.location.href = `/login.html?return=${returnUrl}`;
+            return;
+          }
+
+          const btn = document.getElementById('add-to-cart-btn');
+          btn.disabled = true;
+          btn.textContent = 'Adding...';
+
+          try {
+            await addToCart(product.id, quantity);
+            showToast('Added to cart successfully');
+            btn.textContent = 'Added ✓';
+            setTimeout(() => {
+              btn.textContent = 'Add to Cart';
+              btn.disabled = false;
+            }, 2000);
+          } catch (err) {
+            showToast(err.message, 'error');
+            btn.textContent = 'Add to Cart';
+            btn.disabled = false;
+          }
+        });
+      } catch (err) {
+        showError(container, err.message);
+      }
+    });
+  </script>
+</body>
+</html>

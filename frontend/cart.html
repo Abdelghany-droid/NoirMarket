@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Your shopping cart — AURUM">
+  <meta name="theme-color" content="#000000">
+  <title>Cart — AURUM</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/index.html" class="logo">Aurum</a>
+      <div class="nav-links">
+        <a href="/index.html" class="nav-link">Shop</a>
+        <a href="/cart.html" class="nav-link active">Cart</a>
+        <a href="/orders.html" class="nav-link">Orders</a>
+        <div id="auth-links">
+          <a href="/login.html" class="nav-link">Login</a>
+          <a href="/register.html" class="btn btn-outline btn-sm">Register</a>
+        </div>
+        <div id="user-menu" style="display:none">
+          <span id="user-email"></span>
+          <button id="logout-btn" class="btn btn-ghost btn-sm">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="cart-container">
+    <div class="section-header" style="margin-bottom:2rem">
+      <h2>Your Cart</h2>
+      <div class="gold-line"></div>
+    </div>
+    <div id="cart-content">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading cart...</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>&copy; 2026 <span>AURUM</span>. All rights reserved.</p>
+  </footer>
+
+  <script src="/js/utils.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/bootstrap.js"></script>
+  <script>
+    let currentUser = null;
+
+    async function loadCart() {
+      const container = document.getElementById('cart-content');
+      showLoading(container, 'Loading cart...');
+
+      try {
+        const cart = await fetchCart(currentUser.id);
+
+        if (!cart.items.length) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <h2>Your cart is empty</h2>
+              <p>Discover our exclusive collection and find something extraordinary.</p>
+              <a href="/index.html" class="btn btn-primary">Continue Shopping</a>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = `
+          <div id="cart-items">
+            ${cart.items.map((item) => `
+              <div class="cart-item" data-id="${item.id}">
+                <img class="cart-item-image" src="${escapeHtml(item.product.image_url)}" alt="${escapeHtml(item.product.name)}">
+                <div class="cart-item-info">
+                  <h3>${escapeHtml(item.product.name)}</h3>
+                  <p>Qty: ${item.quantity} × ${formatPrice(item.product.price)}</p>
+                </div>
+                <div class="cart-item-price">${formatPrice(item.line_total)}</div>
+                <button class="btn btn-danger remove-btn" data-id="${item.id}" type="button">Remove</button>
+              </div>
+            `).join('')}
+          </div>
+          <div class="cart-summary">
+            <div class="cart-summary-row">
+              <span>Subtotal</span>
+              <span>${formatPrice(cart.total)}</span>
+            </div>
+            <div class="cart-summary-row total">
+              <span>Total</span>
+              <span>${formatPrice(cart.total)}</span>
+            </div>
+            <a href="/checkout.html" class="btn btn-primary btn-full" style="margin-top:1.5rem">Proceed to Checkout</a>
+          </div>
+        `;
+
+        document.querySelectorAll('.remove-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            btn.textContent = 'Removing...';
+            try {
+              await removeFromCart(btn.dataset.id);
+              showToast('Item removed');
+              await loadCart();
+            } catch (err) {
+              showToast(err.message, 'error');
+              btn.disabled = false;
+              btn.textContent = 'Remove';
+            }
+          });
+        });
+      } catch (err) {
+        showError(container, err.message);
+      }
+    }
+
+    initApp(async () => {
+      currentUser = await requireAuth();
+      if (currentUser) await loadCart();
+    });
+  </script>
+</body>
+</html>

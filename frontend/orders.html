@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Your order history — AURUM">
+  <meta name="theme-color" content="#000000">
+  <title>Orders — AURUM</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/index.html" class="logo">Aurum</a>
+      <div class="nav-links">
+        <a href="/index.html" class="nav-link">Shop</a>
+        <a href="/cart.html" class="nav-link">Cart</a>
+        <a href="/orders.html" class="nav-link active">Orders</a>
+        <div id="auth-links">
+          <a href="/login.html" class="nav-link">Login</a>
+          <a href="/register.html" class="btn btn-outline btn-sm">Register</a>
+        </div>
+        <div id="user-menu" style="display:none">
+          <span id="user-email"></span>
+          <button id="logout-btn" class="btn btn-ghost btn-sm">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="cart-container">
+    <div class="section-header" style="margin-bottom:2rem">
+      <h2>Order History</h2>
+      <div class="gold-line"></div>
+    </div>
+    <div id="orders-content">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading orders...</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>&copy; 2026 <span>AURUM</span>. All rights reserved.</p>
+  </footer>
+
+  <script src="/js/utils.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/bootstrap.js"></script>
+  <script>
+    initApp(async () => {
+      const user = await requireAuth();
+      if (!user) return;
+
+      const container = document.getElementById('orders-content');
+
+      try {
+        const orders = await fetchOrderHistory();
+
+        if (!orders.length) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <h2>No orders yet</h2>
+              <p>Your order history will appear here after your first purchase.</p>
+              <a href="/index.html" class="btn btn-primary">Start Shopping</a>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = orders.map((order) => `
+          <div class="order-card">
+            <div class="order-header">
+              <div>
+                <p class="order-date">${formatDate(order.created_at)}</p>
+                <p class="order-id">Order #${escapeHtml(order.id.slice(0, 8))}</p>
+              </div>
+              <span class="order-total">${formatPrice(order.total_price)}</span>
+            </div>
+            <div class="order-items">
+              ${order.products.map((item) => `
+                <div class="order-item">
+                  <img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.name)}">
+                  <div>
+                    <p class="order-item-name">${escapeHtml(item.name)}</p>
+                    <p class="order-item-qty">Qty: ${item.quantity}</p>
+                  </div>
+                  <span>${formatPrice(item.line_total)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        showError(container, err.message);
+      }
+    });
+  </script>
+</body>
+</html>

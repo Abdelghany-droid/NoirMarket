@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AURUM — Curated luxury collection. Premium accessories crafted for the discerning collector.">
+  <meta name="theme-color" content="#000000">
+  <title>AURUM — Luxury Collection</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+  <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+  <link rel="preconnect" href="https://picsum.photos" crossorigin>
+  <link rel="dns-prefetch" href="https://images.unsplash.com">
+  <link rel="preload" href="/css/styles.css" as="style">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/index.html" class="logo">Aurum</a>
+      <div class="nav-links">
+        <a href="/index.html" class="nav-link active">Shop</a>
+        <a href="/cart.html" class="nav-link">Cart</a>
+        <a href="/orders.html" class="nav-link">Orders</a>
+        <div id="auth-links">
+          <a href="/login.html" class="nav-link">Login</a>
+          <a href="/register.html" class="btn btn-outline btn-sm">Register</a>
+        </div>
+        <div id="user-menu" style="display:none">
+          <span id="user-email"></span>
+          <button id="logout-btn" class="btn btn-ghost btn-sm">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-content">
+      <p class="hero-eyebrow">Curated Excellence</p>
+      <h1>Timeless Luxury,<br>Redefined</h1>
+      <p>Discover our exclusive collection of premium accessories crafted for those who appreciate the finer things in life.</p>
+      <a href="#products" class="btn btn-primary">Explore Collection</a>
+    </div>
+  </section>
+
+  <section class="section" id="products">
+    <div class="section-header">
+      <h2>Our Collection</h2>
+      <p>Handpicked pieces of unparalleled craftsmanship</p>
+      <div class="gold-line"></div>
+    </div>
+    <div id="products-grid" class="products-grid">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading collection...</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>&copy; 2026 <span>AURUM</span>. All rights reserved.</p>
+  </footer>
+
+  <script src="/js/utils.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/bootstrap.js"></script>
+  <script>
+    initApp(async () => {
+      const grid = document.getElementById('products-grid');
+
+      try {
+        const products = await fetchProducts();
+
+        if (!products.length) {
+          grid.innerHTML = '<div class="empty-state"><h2>No products yet</h2><p>Check back soon for new arrivals.</p></div>';
+          return;
+        }
+
+        grid.innerHTML = products.map((product, index) => renderProductCard(product, index)).join('');
+        bindProductImageFallbacks(grid);
+        bindProductLinkPrefetch(grid);
+      } catch (err) {
+        showError(grid, err.message);
+      }
+    });
+  </script>
+</body>
+</html>
